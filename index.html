@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bridge Health Monitor — Bridge 1</title>
+  <meta name="description" content="Real-time IoT Structural Health Monitoring Dashboard for Bridge 1, Bhubaneswar, Odisha, India." />
+
+  <!-- Google Fonts: Zalando Sans & Roboto (falls back cleanly to system-ui if offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@400;500;700&family=Zalando+Sans:wdth,wght@100,400..800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css?v=9" />
+
+  <!-- Chart.js v4 from jsDelivr CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="app.js?v=9" defer></script>
+</head>
+<body>
+  <!-- Offline Alert Banner (hidden when online) -->
+  <div id="offline-banner" class="offline-banner" role="alert" aria-live="assertive" hidden>
+    <span class="offline-banner-icon" aria-hidden="true">&#9888;</span>
+    <span id="offline-banner-text">
+      Device OFFLINE — No telemetry received for over 10 seconds. Check ESP32-S3 power and Wi-Fi connection.
+    </span>
+  </div>
+
+  <!-- Top Navigation / Header -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 16h20" />
+          <path d="M4 16V9a8 8 0 0 1 16 0v7" />
+          <path d="M8 16v-4" />
+          <path d="M12 16v-6" />
+          <path d="M16 16v-4" />
+          <path d="M2 20h20" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>Bridge Health Monitor</h1>
+        </div>
+        <p class="brand-subtitle">Bhubaneswar, Odisha, India &bull; Structural Health Telemetry</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <!-- Navbar ESP32 Disconnected Indicator -->
+      <div id="navbar-esp-status" class="navbar-esp-alert" role="status" aria-live="polite" title="Waiting for ESP32-S3 telemetry">
+        <span class="navbar-esp-dot" aria-hidden="true"></span>
+        <span>ESP32 Disconnected</span>
+      </div>
+
+      <!-- Live IST Clock -->
+      <div class="clock-box" aria-label="Current Indian Standard Time">
+        <span class="clock-label">IST</span>
+        <time id="ist-clock" class="clock-time">--/--/----, --:--:--</time>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="control-group">
+        <!-- Endpoint Settings Button -->
+        <button id="settings-toggle-btn" class="icon-btn" type="button" aria-expanded="false" aria-controls="settings-panel" title="Configure ESP32 endpoint URL">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="btn-label">ESP32 URL</span>
+        </button>
+
+        <!-- Mute Critical Alert Sound Toggle -->
+        <button id="mute-toggle-btn" class="icon-btn" type="button" aria-pressed="false" title="Toggle critical alert sound">
+          <svg id="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+          <span id="mute-label" class="btn-label">Sound On</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle-btn" class="icon-btn" type="button" aria-label="Switch to light mode" title="Toggle dark / light theme">
+          <svg id="theme-sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="theme-moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span id="theme-label" class="btn-label">Light</span>
+        </button>
+
+        <!-- Export CSV Button -->
+        <button id="export-csv-btn" class="primary-btn" type="button" title="Download stored readings as CSV">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible ESP32 Endpoint Settings Bar -->
+  <section id="settings-panel" class="settings-panel" aria-label="ESP32 Connection Settings" hidden>
+    <form id="settings-form" class="settings-form">
+      <label for="esp32-url-input" class="settings-label">ESP32 Data Endpoint:</label>
+      <input
+        type="url"
+        id="esp32-url-input"
+        class="settings-input"
+        placeholder="http://bridge.local/api/status"
+        required
+      />
+      <button type="submit" class="primary-btn">Save &amp; Apply</button>
+      <button type="button" id="settings-reset-btn" class="secondary-btn">Reset Default</button>
+      <span id="settings-feedback" class="settings-feedback" role="status" aria-live="polite"></span>
+    </form>
+  </section>
+
+  <!-- Main Dashboard Grid -->
+  <main class="dashboard-main">
+    <!-- Top Row: Hero Status Banner + Connectivity + Weather -->
+    <section class="top-grid" aria-label="Primary Status and Environment">
+      <!-- 1. Large Status Banner Card -->
+      <article id="status-card" class="card status-card status-normal" aria-live="polite">
+        <div class="status-card-header">
+          <div>
+            <span class="card-eyebrow">Structural Health Status</span>
+            <h2 id="status-bridge-title" class="status-bridge-title">Bridge 1</h2>
+          </div>
+          <div id="status-badge" class="status-badge badge-normal">
+            <span id="status-icon" class="status-icon" aria-hidden="true">&#10003;</span>
+            <span id="status-text">NORMAL</span>
+          </div>
+        </div>
+
+        <div class="status-score-row">
+          <div class="score-display">
+            <span class="score-label">Anomaly Score (MSE)</span>
+            <div class="score-value-wrap">
+              <span id="current-score" class="score-value">--</span>
+              <span class="score-scale">err</span>
+            </div>
+          </div>
+
+          <div class="threshold-display">
+            <span class="score-label">Threshold</span>
+            <span id="current-threshold" class="threshold-value">--</span>
+          </div>
+        </div>
+
+        <div class="status-progress-track" aria-hidden="true">
+          <div id="score-progress-bar" class="status-progress-fill" style="width: 0%;"></div>
+          <div id="threshold-marker" class="threshold-marker" style="left: 60%;" title="Threshold"></div>
+        </div>
+
+        <p id="status-description" class="status-description">
+          Vibration and tilt measurements are within safe structural limits.
+        </p>
+      </article>
+
+      <!-- 2. Device Connectivity Card -->
+      <article class="card connectivity-card" aria-label="Device Connectivity">
+        <div class="card-header">
+          <h2 class="card-title">Device Connectivity</h2>
+          <span id="conn-state-pill" class="conn-pill conn-offline">
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span id="conn-state-text">CONNECTING...</span>
+          </span>
+        </div>
+
+        <dl class="info-list">
+          <div class="info-row">
+            <dt>Last Update (IST)</dt>
+            <dd id="last-update-time" class="mono">--:--:--</dd>
+          </div>
+          <div class="info-row">
+            <dt>Wi-Fi Signal (RSSI)</dt>
+            <dd class="rssi-cell">
+              <div id="rssi-bars" class="rssi-bars" aria-label="Wi-Fi signal strength" data-level="4">
+                <span class="bar bar-1"></span>
+                <span class="bar bar-2"></span>
+                <span class="bar bar-3"></span>
+                <span class="bar bar-4"></span>
+              </div>
+              <span id="rssi-value" class="mono">-- dBm</span>
+            </dd>
+          </div>
+          <div class="info-row">
+            <dt>Uptime</dt>
+            <dd id="device-uptime" class="mono">--</dd>
+          </div>
+          <div class="info-row">
+            <dt>Firmware</dt>
+            <dd id="device-fw" class="mono">--</dd>
+          </div>
+          <div class="info-row">
+            <dt>Hardware</dt>
+            <dd>ESP32-S3 (N16R8) + MPU6050</dd>
+          </div>
+          <div class="info-row">
+            <dt>Poll Rate</dt>
+            <dd id="poll-rate-display" class="mono">2.0 s (0.5 Hz)</dd>
+          </div>
+        </dl>
+      </article>
+
+      <!-- 3. Weather Card (Bhubaneswar) -->
+      <article class="card weather-card" aria-label="Bhubaneswar Weather">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Local Weather</h2>
+            <p class="card-subtitle">Bhubaneswar, Odisha</p>
+          </div>
+          <button id="weather-refresh-btn" class="mini-btn" type="button" title="Refresh weather now" aria-label="Refresh weather">
+            &#8635;
+          </button>
+        </div>
+
+        <div class="weather-blocks">
+          <!-- Block 1: Open-Meteo API -->
+          <div id="weather-content" class="weather-block">
+            <div class="weather-block-header">
+              <span class="weather-source-badge">Open-Meteo API</span>
+              <span id="weather-updated" class="weather-meta">Fetching...</span>
+            </div>
+            <div class="weather-metrics">
+              <div class="weather-stat">
+                <span class="weather-stat-label">Temperature</span>
+                <span id="weather-temp" class="weather-stat-value">-- &deg;C</span>
+              </div>
+              <div class="weather-stat">
+                <span class="weather-stat-label">Humidity</span>
+                <span id="weather-humidity" class="weather-stat-value">-- %</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Block 2: On-Site ESP32 DHT22 Sensor -->
+          <div id="dht-content" class="weather-block">
+            <div class="weather-block-header">
+              <span class="weather-source-badge badge-sensor">DHT22 Sensor</span>
+              <span id="dht-status" class="weather-meta">Waiting for ESP32</span>
+            </div>
+            <div class="weather-metrics">
+              <div class="weather-stat">
+                <span class="weather-stat-label">Temperature</span>
+                <span id="dht-temp" class="weather-stat-value">-- &deg;C</span>
+              </div>
+              <div class="weather-stat">
+                <span class="weather-stat-label">Humidity</span>
+                <span id="dht-humidity" class="weather-stat-value">-- %</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="weather-error" class="weather-error" role="status" hidden>
+          <span aria-hidden="true">&#9888;</span>
+          <span id="weather-error-text">Unable to load weather data.</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Sensor Metric Cards -->
+    <section class="metrics-grid" aria-label="Sensor Metrics">
+      <article class="card metric-card">
+        <div class="metric-header">
+          <span class="metric-label">Vibration RMS</span>
+          <span id="trend-rms" class="trend-indicator trend-flat" aria-label="Trend steady">&rarr;</span>
+        </div>
+        <div class="metric-value-row">
+          <span id="val-rms" class="metric-value mono">--</span>
+          <span class="metric-unit">g</span>
+        </div>
+      </article>
+
+      <article class="card metric-card">
+        <div class="metric-header">
+          <span class="metric-label">Peak Acceleration</span>
+          <span id="trend-peak" class="trend-indicator trend-flat" aria-label="Trend steady">&rarr;</span>
+        </div>
+        <div class="metric-value-row">
+          <span id="val-peak" class="metric-value mono">--</span>
+          <span class="metric-unit">g</span>
+        </div>
+      </article>
+
+      <article class="card metric-card">
+        <div class="metric-header">
+          <span class="metric-label">Pitch</span>
+          <span id="trend-pitch" class="trend-indicator trend-flat" aria-label="Trend steady">&rarr;</span>
+        </div>
+        <div class="metric-value-row">
+          <span id="val-pitch" class="metric-value mono">--</span>
+          <span class="metric-unit">&deg;</span>
+        </div>
+      </article>
+
+      <article class="card metric-card">
+        <div class="metric-header">
+          <span class="metric-label">Roll</span>
+          <span id="trend-roll" class="trend-indicator trend-flat" aria-label="Trend steady">&rarr;</span>
+        </div>
+        <div class="metric-value-row">
+          <span id="val-roll" class="metric-value mono">--</span>
+          <span class="metric-unit">&deg;</span>
+        </div>
+      </article>
+
+      <article id="card-dominant-freq" class="card metric-card">
+        <div class="metric-header">
+          <span class="metric-label">Dominant Frequency</span>
+          <span id="trend-freq" class="trend-indicator trend-flat" aria-label="Trend steady">&rarr;</span>
+        </div>
+        <div class="metric-value-row">
+          <span id="val-freq" class="metric-value mono">--</span>
+          <span class="metric-unit">Hz</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Charts Section -->
+    <section class="charts-grid" aria-label="Telemetry Charts">
+      <!-- Score vs Time Chart -->
+      <article class="card chart-card chart-card-main">
+        <div class="card-header chart-header">
+          <div>
+            <h2 class="card-title">Anomaly Score vs. Time</h2>
+            <p class="card-subtitle">Reconstruction error (log scale) &bull; Shaded status zones &amp; threshold</p>
+          </div>
+          <div class="range-selector" role="group" aria-label="Chart time range">
+            <button type="button" class="range-btn active" data-range="5m">5 min</button>
+            <button type="button" class="range-btn" data-range="1h">1 hr</button>
+            <button type="button" class="range-btn" data-range="24h">24 hr</button>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="score-chart" aria-label="Health score over time line chart"></canvas>
+          <p id="score-chart-fallback" class="chart-fallback" hidden>Chart library unavailable offline.</p>
+        </div>
+      </article>
+
+      <!-- Live 3-Axis Acceleration Chart -->
+      <article class="card chart-card">
+        <div class="card-header chart-header">
+          <div>
+            <h2 class="card-title">Live 3-Axis Acceleration</h2>
+            <p class="card-subtitle">ax, ay, az (g) &bull; Last ~60 seconds</p>
+          </div>
+          <div class="axis-readout mono" aria-live="off">
+            <span class="axis-tag axis-x">X: <b id="live-ax">--</b></span>
+            <span class="axis-tag axis-y">Y: <b id="live-ay">--</b></span>
+            <span class="axis-tag axis-z">Z: <b id="live-az">--</b></span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="accel-chart" aria-label="3-axis acceleration real-time chart"></canvas>
+          <p id="accel-chart-fallback" class="chart-fallback" hidden>Chart library unavailable offline.</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bottom Row: Summary Statistics + Alert/Event Log -->
+    <section class="bottom-grid" aria-label="Statistics and Event Log">
+      <!-- Summary Statistics -->
+      <article class="card stats-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Range Summary Statistics</h2>
+            <p id="stats-range-label" class="card-subtitle">Selected window: Last 5 min</p>
+          </div>
+          <span id="stats-sample-count" class="sample-pill mono">0 samples</span>
+        </div>
+
+        <div class="stats-kpi-grid">
+          <div class="stats-kpi">
+            <span class="stats-kpi-label">Min Score</span>
+            <span id="stat-min" class="stats-kpi-value mono">--</span>
+          </div>
+          <div class="stats-kpi">
+            <span class="stats-kpi-label">Average Score</span>
+            <span id="stat-avg" class="stats-kpi-value mono">--</span>
+          </div>
+          <div class="stats-kpi">
+            <span class="stats-kpi-label">Max Score</span>
+            <span id="stat-max" class="stats-kpi-value mono">--</span>
+          </div>
+        </div>
+
+        <div class="status-breakdown">
+          <h3 class="breakdown-title">Time in Status</h3>
+          <div class="breakdown-bar" aria-hidden="true">
+            <div id="bar-normal" class="seg-normal" style="width: 100%;"></div>
+            <div id="bar-warning" class="seg-warning" style="width: 0%;"></div>
+            <div id="bar-critical" class="seg-critical" style="width: 0%;"></div>
+          </div>
+          <div class="breakdown-legend">
+            <div class="legend-item">
+              <span class="legend-dot dot-normal" aria-hidden="true"></span>
+              <span>NORMAL: <strong id="pct-normal" class="mono">0%</strong></span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-warning" aria-hidden="true"></span>
+              <span>WARNING: <strong id="pct-warning" class="mono">0%</strong></span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-critical" aria-hidden="true"></span>
+              <span>CRITICAL: <strong id="pct-critical" class="mono">0%</strong></span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Alert / Event Log -->
+      <article class="card log-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Alert &amp; Event Log</h2>
+            <p class="card-subtitle">Newest first &bull; Timestamps in IST</p>
+          </div>
+          <button id="clear-log-btn" class="secondary-btn" type="button">Clear Log</button>
+        </div>
+
+        <ul id="event-log-list" class="event-log-list" aria-live="polite" aria-label="Bridge health events">
+          <li class="event-empty">No events recorded yet.</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <span>Bridge Health Monitoring System &bull; ESP32-S3 + MPU6050 Prototype</span>
+    <span>Data persisted locally in browser storage</span>
+  </footer>
+</body>
+</html>

@@ -36,6 +36,8 @@ const CONFIG = {
   HISTORY_RETENTION_MS: 24 * 60 * 60 * 1000, // Keep 24 hours of readings
   ACCEL_WINDOW_MS: 60 * 1000,     // 60-second window for live 3-axis chart
   MAX_EVENT_LOG: 100,             // Maximum stored alert/event entries
+  ALERT_API_URL: "/api/alert",    // Vercel serverless endpoint for anomaly emails
+  ALERT_EMAIL_COOLDOWN_MS: 5 * 60 * 1000, // Min 5 minutes between alert emails
 
   STORAGE_KEYS: {
     HISTORY: "bhm_history_v1",
@@ -64,7 +66,8 @@ const state = {
   isOnline: false,
   pollTimerId: null,
   offlineTimerId: null,
-  weatherTimerId: null
+  weatherTimerId: null,
+  lastAlertEmailAt: 0
 };
 
 /* ==========================================================================
@@ -332,7 +335,7 @@ function handleIncomingReading(reading) {
       reading.ts
     );
     if (reading.status === "CRITICAL") {
-      triggerCriticalAlert();
+      triggerCriticalAlert(reading);
     }
   } else if (!prevStatus && reading.status !== "NORMAL") {
     addEvent(
@@ -341,7 +344,7 @@ function handleIncomingReading(reading) {
       reading.ts
     );
     if (reading.status === "CRITICAL") {
-      triggerCriticalAlert();
+      triggerCriticalAlert(reading);
     }
   } else if (
     reading.score > reading.threshold &&
@@ -440,11 +443,46 @@ function addEvent(level, message, ts = Date.now()) {
   renderEventLog();
 }
 
-function triggerCriticalAlert() {
+async function sendAnomalyEmail(reading) {
+  if (!reading || window.location.protocol === "file:") return;
+  const now = Date.now();
+  if (now - state.lastAlertEmailAt < CONFIG.ALERT_EMAIL_COOLDOWN_MS) return;
+  state.lastAlertEmailAt = now;
+
+  try {
+    const res = await fetch(CONFIG.ALERT_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bridge_id: reading.bridge_id,
+        score: reading.score,
+        threshold: reading.threshold,
+        rms: reading.rms,
+        peak: reading.peak,
+        pitch: reading.pitch,
+        roll: reading.roll,
+        temperature: reading.temperature,
+        humidity: reading.humidity,
+        timestamp_ist: formatISTDateTime(new Date(reading.ts))
+      })
+    });
+    if (!res.ok) return;
+    const result = await res.json();
+    if (result.sent) {
+      addEvent("info", "Anomaly email alert sent.", Date.now());
+    }
+  } catch {
+    // Ignore when running on local static servers without /api/alert
+  }
+}
+
+function triggerCriticalAlert(reading) {
   // Subtle page border flash
   document.body.classList.remove("critical-flash");
   void document.body.offsetWidth; // trigger reflow to restart animation
   document.body.classList.add("critical-flash");
+
+  sendAnomalyEmail(reading);
 
   if (state.muted) return;
 

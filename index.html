@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@400;500;700&family=Zalando+Sans:wdth,wght@100,400..800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 
   <!-- Chart.js v4 from jsDelivr CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </head>
 <body>
   <!-- Offline Alert Banner (hidden when online) -->
@@ -62,15 +62,6 @@
 
       <!-- Control Buttons -->
       <div class="control-group">
-        <!-- Endpoint Settings Button -->
-        <button id="settings-toggle-btn" class="icon-btn" type="button" aria-expanded="false" aria-controls="settings-panel" title="Configure ESP32 endpoint URL">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          <span class="btn-label">ESP32 URL</span>
-        </button>
-
         <!-- Mute Critical Alert Sound Toggle -->
         <button id="mute-toggle-btn" class="icon-btn" type="button" aria-pressed="false" title="Toggle critical alert sound">
           <svg id="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -117,23 +108,6 @@
       </div>
     </div>
   </header>
-
-  <!-- Collapsible ESP32 Endpoint Settings Bar -->
-  <section id="settings-panel" class="settings-panel" aria-label="ESP32 Connection Settings" hidden>
-    <form id="settings-form" class="settings-form">
-      <label for="esp32-url-input" class="settings-label">ESP32 Data Endpoint:</label>
-      <input
-        type="url"
-        id="esp32-url-input"
-        class="settings-input"
-        placeholder="http://bridge.local/api/status"
-        required
-      />
-      <button type="submit" class="primary-btn">Save &amp; Apply</button>
-      <button type="button" id="settings-reset-btn" class="secondary-btn">Reset Default</button>
-      <span id="settings-feedback" class="settings-feedback" role="status" aria-live="polite"></span>
-    </form>
-  </section>
 
   <!-- Main Dashboard Grid -->
   <main class="dashboard-main">

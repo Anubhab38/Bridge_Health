@@ -1229,37 +1229,6 @@ function exportToCSV() {
    9. INITIALIZATION — Load saved state, bind listeners & start timers
    ========================================================================== */
 function bindEventListeners() {
-  // ESP32 Settings Toggle & Form
-  const settingsBtn = document.getElementById("settings-toggle-btn");
-  const settingsPanel = document.getElementById("settings-panel");
-  const urlInput = document.getElementById("esp32-url-input");
-  const feedbackEl = document.getElementById("settings-feedback");
-
-  settingsBtn.addEventListener("click", () => {
-    const isHidden = settingsPanel.hidden;
-    settingsPanel.hidden = !isHidden;
-    settingsBtn.setAttribute("aria-expanded", String(isHidden));
-  });
-
-  document.getElementById("settings-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const newUrl = urlInput.value.trim();
-    if (!newUrl) return;
-    state.esp32Url = newUrl;
-    Storage.set(CONFIG.STORAGE_KEYS.ESP32_URL, newUrl);
-    feedbackEl.textContent = "Saved!";
-    setTimeout(() => { feedbackEl.textContent = ""; }, 2500);
-    pollTelemetry();
-  });
-
-  document.getElementById("settings-reset-btn").addEventListener("click", () => {
-    state.esp32Url = CONFIG.ESP32_URL;
-    urlInput.value = CONFIG.ESP32_URL;
-    Storage.set(CONFIG.STORAGE_KEYS.ESP32_URL, CONFIG.ESP32_URL);
-    feedbackEl.textContent = "Reset to default.";
-    setTimeout(() => { feedbackEl.textContent = ""; }, 2500);
-  });
-
   // Theme Toggle
   document.getElementById("theme-toggle-btn").addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark");
@@ -1299,7 +1268,7 @@ function init() {
   // Restore persisted preferences & data
   state.theme = Storage.get(CONFIG.STORAGE_KEYS.THEME, "dark");
   state.muted = Storage.get(CONFIG.STORAGE_KEYS.MUTED, false);
-  state.esp32Url = Storage.get(CONFIG.STORAGE_KEYS.ESP32_URL, CONFIG.ESP32_URL);
+  state.esp32Url = CONFIG.ESP32_URL;
   state.history = Storage.loadHistory();
   const savedEvents = Storage.get(CONFIG.STORAGE_KEYS.EVENTS, []);
   state.events = Array.isArray(savedEvents) ? savedEvents : [];
@@ -1315,7 +1284,6 @@ function init() {
   }
 
   // Sync UI controls
-  document.getElementById("esp32-url-input").value = state.esp32Url;
   applyTheme(state.theme);
   applyMuteState(state.muted);
 

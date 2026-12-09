@@ -189,6 +189,17 @@ body.critical-flash {
   height: 24px;
 }
 
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+}
+
+[data-theme="dark"] .brand-logo {
+  filter: invert(1) brightness(1.1);
+}
+
 .brand-title-row {
   display: flex;
   align-items: center;

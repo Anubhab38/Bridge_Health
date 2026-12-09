@@ -11,7 +11,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@400;500;700&family=Zalando+Sans:wdth,wght@100,400..800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="style.css?v=11" />
+  <!-- Apply saved theme synchronously before CSS paints to prevent dark-mode flash -->
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem("bhm_theme_v1"));
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+  </script>
+
+  <link rel="stylesheet" href="style.css?v=12" />
 
   <!-- Chart.js v4 from jsDelivr CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>

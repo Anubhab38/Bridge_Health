@@ -63,6 +63,7 @@ const state = {
   lastReading: null,
   prevReading: null,
   lastPacketAt: null,             // Timestamp (ms) of last valid packet
+  lastSampleSig: null,            // Tracks "windows|uptime" to detect stale Firebase snapshots
   isOnline: false,
   pollTimerId: null,
   offlineTimerId: null,
@@ -284,6 +285,16 @@ async function pollTelemetry() {
     if (!rawData || typeof rawData !== "object") {
       throw new Error("Waiting for first ESP32 upload");
     }
+
+    // Firebase retains the last JSON even when ESP32 is powered off.
+    // Only treat a packet as fresh if windows or uptime actually changed.
+    const hasCounter = rawData.windows !== undefined || rawData.uptime !== undefined;
+    const sig = `${rawData.windows ?? ""}|${rawData.uptime ?? ""}`;
+    if (hasCounter && state.lastSampleSig !== null && sig === state.lastSampleSig) {
+      return;
+    }
+    state.lastSampleSig = sig;
+
     handleIncomingReading(normalizeReading(rawData));
   } catch (err) {
     // Gracefully handle CORS, timeout, or network errors without crashing.
